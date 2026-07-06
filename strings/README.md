@@ -10,6 +10,9 @@
    1. [Solution](#sol4)
 5. [Longest Substring Containing Vowels in Even Counts](#even-vowel-counts)
    1. [Solution](#sol5)
+6. [Manacher's Algorithm — Palindrome Substring Queries](#manacher)
+   1. [Algorithm](#manacher-algo)
+   2. [Derivation](#manacher-derive)
 
 
 
@@ -261,3 +264,59 @@ std::cout << s << std::endl;
 3. initial value of `{0, -1}` is put into the map, since if we find that `curr` becomes 0 later on in the string, then `i-(-1) = i+1` will obviously give us the candidate solution(0-based indexing used to find size of interval).
 
 4. the reason that every new value of `curr` is being pushed into the map is because we may later find the same value, while iterating through the string, which means that the substring existing in between these 2 occurrences has obviously even counts of all vowels.
+
+
+
+
+# Manacher's Algorithm — Palindrome Substring Queries<a name="manacher"></a>
+
+- Complexity: **O(n) build**, **O(1) per palindrome query**
+- [ManacherPalindromeSubqueries.cpp](ManacherPalindromeSubqueries.cpp)
+
+## Algorithm<a name="manacher-algo"></a>
+
+- **Transform** the original string by inserting `#` between every character and at both ends
+  - e.g. `"abc"` → `"#a#b#c#"`
+  - unifies odd and even length palindromes — every palindrome in the transformed string is now odd-length
+
+- **Build `p[]`** where `p[i]` = radius of the longest palindrome centered at index `i` in the transformed string
+  - maintain a *rightmost palindrome window* `[2c-r, r]` where `c` is its center and `r = c + p[c]` is the right boundary index (not radius)
+    - at i = 0, c = 0, r = 0.
+  - for each new index `i`:
+    1. **Outside window** (`i >= r`): expand from scratch, `p[i]` starts at 0
+    2. **Inside window** (`i < r`): `mirror = 2*c - i`, then two sub-cases:
+       - **Case A** — `p[mirror] < r-i`: mirror's palindrome is strictly inside the window → `p[i] = p[mirror]` exactly, expansion fails immediately (zero new comparisons)
+       - **Case B** — `p[mirror] >= r-i`: mirror's palindrome hits/exceeds the left boundary → `p[i] = r-i`, expansion starts fresh at `r+1`; each match increments `p[i]` and pushes `r` right by 1, first mismatch stops
+    3. **Update window**: if `i + p[i] > r`, shift to `c = i`, `r = i + p[i]`
+
+- **Query** `isPalindrome(l, r)` on the original string (0-indexed, inclusive):
+  - map to transformed string: `center = l + r + 1`, `required_radius = r - l`
+  - answer: `p[center] >= required_radius`
+  - a palindrome of length `(r-l+1)` in the original maps to radius `(r-l)` in the transformed string centered at `(l+r+1)`
+
+## Derivation<a name="manacher-derive"></a>
+
+**Why the `#` transform:**
+- To expand from a character, the string must be odd-length so every center is an integer index
+- But even an odd-length input can contain even-length palindromic substrings (e.g. `"aab"` contains `"aa"`), which have no integer center in the original string
+- Inserting `#` between every character and at both ends creates a center (`#`) for every gap, making all palindromes odd-length in the transformed string regardless of input
+- for even lengthed strings: `l = 2k, no. of hashes = 2k + 1 , length of new strings = 4k + 1 = odd`
+   - for odd lengthed strings: `l = 2k+1, no. of hashes = 2k + 1 + 1 = 2(k+1) , length of new strings = 4k + 3 = 2(2k+1) + 1 = odd`
+
+**Why store radius instead of length:**
+- A palindrome of length `L` centered at `i` has radius `(L-1)/2`; storing radius avoids the `/2` at every step and makes the boundary check `i + p[i] > r` natural
+
+**Why `c` and `r`:**
+- Expanding from scratch at every `i` is O(n²)
+- If a long palindrome centered at `c` covers indices `[2c-r, r]`, then for any `i < r` inside it, the substring at `i` mirrors the substring at `2c - i` (derived as: mirror is `i - 2(i-c) = 2c - i`)
+- We persist `c` (center) and `r` (right boundary = `c + p[c]`) to reuse this
+
+**Why the two sub-cases when `i < r`:**
+- `p[2c-i] < r-i`: mirror's palindrome is strictly inside the window → by symmetry p[i] = p[2c-i] exactly, no expansion needed
+- `p[2c-i] >= r-i`: mirror's palindrome hits/exceeds the left boundary → we can only guarantee `p[i] = r-i`; expand from `r+1` to discover new structure
+
+**Deriving the query formula:**
+- Original index `l` maps to transformed index `2l+1` (l characters + l+1 `#`s up to and including `s[l]`)
+- So `l' = 2l+1`, `r' = 2r+1`
+- Center of `[l', r']` in transformed = `(2l+1 + 2r+1) / 2 = l+r+1`
+- Check: right boundary of palindrome at center must reach at least `r'`, i.e. `(l+r+1) + p[l+r+1] >= 2r+1`, which simplifies to `p[l+r+1] >= r-l`
