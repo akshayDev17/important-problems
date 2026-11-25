@@ -10,14 +10,39 @@ public:
 
 class Compare{
 public:
-	// comp(a, b) = true means "a is ordered before b" i.e. a has LOWER priority than b.
-	// comp(a, b) = false means a has equal or higher priority than b.
-	// The element for which comp(x, top) = false for all x sits at the top.
-	// So: return a.count < b.count → "smaller count = lower priority" → max count on top (max-heap).
-	// To get a min-heap, flip to: return a.count > b.count.
-	bool operator() (Data const& a, Data const& b){
+	/*
+	comp(a, b) = true  →  a has LOWER priority than b.
+	The top is the element nothing beats.
+
+	a.count < b.count  →  bigger count wins  →  max-heap
+	a.count > b.count  →  smaller count wins →  min-heap
+	*/
+
+	/*
+	`&` (reference) is an alias. 
+	`a` is the caller's object under another name, so nothing gets copied. 
+		That matters because the heap calls the comparator about log n times on every push and pop.
+	`const` promises the function won't change it. 
+		A comparator should only look at the elements, never change them. 
+		const also lets you pass temporaries and const objects.
+	`Data const&` and `const Data&` mean exactly the same thing. 
+		const applies to whatever is next to it, and both orders attach it to Data. 
+	
+	So Data const& is the usual way to say "give me read-only access without copying." 
+	It's the default choice for passing any non-trivial type into a function.
+
+
+	*/
+	bool operator() (Data const& a, Data const& b) const {
 		return a.count < b.count;
 	}
+
+	// bool          operator()          (Data const& a, Data const& b)
+	// ^return type  ^function name      ^parameter list
+
+	// bool operator()(...)	obj(a, b), so the object can be called like a function
+	// similar to greater<int>() and lesser<int()>
+
 };
 
 // hence the Data object with max. count value
@@ -25,6 +50,16 @@ public:
 
 int main(){
 	priority_queue<Data, vector<Data>, Compare> max_heap;
+
+	/* 
+	   priority_queue<Data, vector<Data>, Compare>
+	                  ^type  ^type        ^type
+	   Template arguments in <...> are types, and a function isn't a type. 
+	   Inside, the priority queue does roughly this:
+	   Compare comp;              // make an instance of the type you gave
+	   if (comp(a, b)) { ... }    // call it whenever it needs to order two elements
+	*/
+
 }
 
 // priority queue by default is a max heap
