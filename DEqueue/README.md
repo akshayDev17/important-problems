@@ -1,7 +1,6 @@
 # Table of Contents
 
 1. [Introduction](#intro)
-2. [Maximum of all subarrays of size k](#max-subarr-k)
 
 
 
@@ -141,71 +140,3 @@
       1. if n is smaller than initial size of deque, elements are destroyed from the end.
       2. else elements are added to the end.
    3. for `dq.at(x)`, if the position is not present in the deque, it throws ***out_of_range***.
-
-
-
-
-
-
-
-# Maximum of all subarrays of size k/Sliding Window Maximum<a name="max-subarr-k"></a>
-
-1. Given an array and an integer **K**, find the maximum for each and every contiguous subarray of size k.
-
-2. **Examples :** 
-
-   ```bash
-   Input: arr[] = {1, 2, 3, 1, 4, 5, 2, 3, 6}, K = 3 
-   Output: 3 3 4 5 5 5 6
-   Explanation: 
-   Maximum of 1, 2, 3 is 3
-   Maximum of 2, 3, 1 is 3
-   Maximum of 3, 1, 4 is 4
-   Maximum of 1, 4, 5 is 5
-   Maximum of 4, 5, 2 is 5 
-   Maximum of 5, 2, 3 is 5
-   Maximum of 2, 3, 6 is 6
-   
-   Input: arr[] = {8, 5, 10, 7, 9, 4, 15, 12, 90, 13}, K = 4 
-   Output: 10 10 10 15 15 90 90
-   Explanation:
-   Maximum of first 4 elements is 10, similarly for next 4 
-   elements (i.e from index 1 to 4) is 10, So the sequence 
-   generated is 10 10 10 15 15 90 90
-   ```
-
-
-
-
-
-# Solution<a name="sol1"></a>
-
-1. [CODE](slidingWindowMaximum.cpp) , [TEST](slidingWindowMaximumTest.txt)
-
-2. construct a deque for the first i=0 to i=k-1 elements, such that it contains indices of those elements that are greater than all the elements in their right, for this particular window.
-
-   1. and the order is such that, of these indices that end up in the deque, the index at the front corresponds to the maximum, next index is the next maximum and so on.
-
-   2. ```cpp
-      while(!dq.empty() && arr[dq.back()] <= arr[i]) dq.pop_back();
-      dq.push_back(i);
-      ```
-
-   3. these 2 lines help in the ordering, since the incoming element is pushed at the back, just because it trivially exceeds all of its right elements in the current window.
-
-   4. since the elements corresponding to the indices at the back of the deque are the least, we eliminate all such indices, till we encounter an index whose corresponding element(in the main array) is greater than the incoming element, thus this makes the incoming element, the least among all the remaining elements in the queue.
-
-   5. thus its index is added at the back.
-
-3. Now, run a loop from k to end of the array.
-
-4. the front element of the deque will always be the maximum index element for this current window(current window ends at element with index i). `ans.push_back(arr[dq.front()]);`
-
-5. Remove those elements from the front of the queue if they are out of the current window. `while(!dq.empty() && dq.front() <= i-k) dq.pop_front();`
-
-6. Insert the next element in the deque. 
-
-   1. Before inserting the element, check if the element at the back of the queue is smaller than the current element , if it is so remove the element from the back of the deque, until all elements left in the deque are greater than the current element.  `while(!dq.empty() && arr[dq.back()] <= arr[i]) dq.pop_back();`
-   2. Then insert the current element, at the back of the deque. `dq.push_back(i);`
-
-7. since after adding the last element into the dequeu the loop stops, we need to write a separate line outside of the loop, to get the result of this last window and add it to our ending array. `ans.push_back(arr[dq.front()]);`
